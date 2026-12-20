@@ -10,7 +10,9 @@
 
 Core.lua
 Migrations.lua
+Profiles.lua
 Settings.lua
+settings/Profiles.lua
 settings/HideElements.lua
 settings/MoveElements.lua
 settings/CursorPosition.lua

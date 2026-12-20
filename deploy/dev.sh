@@ -42,6 +42,7 @@ copy_addon() {
     cp "$SRC/Retail.lua"        "$dest/"
     cp "$SRC/Utils.lua"         "$dest/"
     cp "$SRC/Migrations.lua"    "$dest/"
+    cp "$SRC/Profiles.lua"      "$dest/"
     cp "$SRC/Settings.lua"      "$dest/"
     cp "$SRC"/modules/*.lua     "$dest/modules/"
     cp "$SRC"/settings/*.lua    "$dest/settings/"

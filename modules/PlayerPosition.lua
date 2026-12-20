@@ -49,17 +49,18 @@ end
 local function updateVisibility()
     if not crossFrame then return end
 
-    if not YaworsCleanUIDB.playerPosition.enabled then
+    local settings = YaworsCleanUI.activeProfile.playerPosition
+    if not settings.enabled then
         crossFrame:Hide()
         return
     end
 
-    if YaworsCleanUIDB.playerPosition.combatOnly and not UnitAffectingCombat("player") then
+    if settings.combatOnly and not UnitAffectingCombat("player") then
         crossFrame:Hide()
         return
     end
 
-    if YaworsCleanUIDB.playerPosition.positionMode == "dynamic" and GetCameraZoom() < YaworsCleanUIDB.playerPosition.minZoom then
+    if settings.positionMode == "dynamic" and GetCameraZoom() < settings.minZoom then
         crossFrame:Hide()
         return
     end
@@ -96,7 +97,7 @@ end
 -- runs while the cross can actually appear in dynamic mode: feature enabled, dynamic
 -- positioning, and (if combat-only) in combat. Combat events re-evaluate this.
 local function updateDynamicPolling()
-    local settings = YaworsCleanUIDB.playerPosition
+    local settings = YaworsCleanUI.activeProfile.playerPosition
     local needed = settings.enabled
         and settings.positionMode == "dynamic"
         and (not settings.combatOnly or UnitAffectingCombat("player"))
@@ -135,7 +136,7 @@ end
 function module.applySettings()
     if not crossFrame then return end
 
-    local settings  = YaworsCleanUIDB.playerPosition
+    local settings  = YaworsCleanUI.activeProfile.playerPosition
     local width     = settings.width
     local height    = settings.height
     local thickness = settings.thickness

@@ -137,7 +137,7 @@ local function disableTalentSpamFiltering()
 end
 
 function module.applySettings()
-    if YaworsCleanUIDB.filterChat.talentSpam then
+    if YaworsCleanUI.activeProfile.filterChat.talentSpam then
         enableTalentSpamFiltering()
     else
         disableTalentSpamFiltering()

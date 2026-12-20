@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 - 2026-12-20
+
+### Added
+
+- **Profiles**: save different settings under different names and choose one for each character, on the addon's main settings page. Your current settings become the Common profile, which every character uses until you switch it. You can create a profile from default values or a copy of another one, and rename, reset or delete it any time.
+
 ## 1.4.0 - 2026-11-17
 
 ### Added
