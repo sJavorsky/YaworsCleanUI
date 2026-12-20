@@ -13,7 +13,7 @@ local MASK_TEXTURE = [[Interface\AddOns\YaworsCleanUI\textures\legionfall-bar-ma
 
 -- Schema for classConfigs entries:
 -- bars: array of bar configs, each with:
---   settingKey:    key in YaworsCleanUIDB.classResourceBars controlling visibility
+--   settingKey:    key in the profile's classResourceBars controlling visibility
 --   powerType:     Enum.PowerType value for UnitPower calls
 --   powerToken:    string token for UNIT_POWER_FREQUENT / UNIT_MAXPOWER filtering
 --   color:         {r, g, b} foreground tint applied over the desaturated texture
@@ -403,7 +403,7 @@ end
 function module.applySettings()
     if not wrapperFrame then return end
 
-    local settings = YaworsCleanUIDB.classResourceBars
+    local settings = YaworsCleanUI.activeProfile.classResourceBars
     local fancy = settings.fancyTextures
     -- Stack away from the screen edge the bars sit closest to, so the extra bar
     -- grows toward the middle of the screen instead of off it

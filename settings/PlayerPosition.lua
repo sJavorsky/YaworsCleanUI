@@ -25,7 +25,7 @@ addDropdown(category, "playerPosition", "positionMode",
     apply)
 
 local function isManualPosition()
-    return YaworsCleanUIDB.playerPosition.positionMode == "manual"
+    return YaworsCleanUI.activeProfile.playerPosition.positionMode == "manual"
 end
 
 -- The panel redraws on every setting change, so these rows appear and vanish

@@ -12,7 +12,9 @@ Core.lua
 Retail.lua
 Utils.lua
 Migrations.lua
+Profiles.lua
 Settings.lua
+settings/Profiles.lua
 settings/HideElements.lua
 settings/MoveElements.lua
 settings/FilterChat.lua

@@ -20,6 +20,7 @@ Core.lua                     -- global table, SavedVariables defaults, module re
 Retail.lua                   -- sets YaworsCleanUI.isRetail; loaded only by the retail TOC
 Utils.lua                    -- shared helpers, not tied to one feature (player role detection)
 Migrations.lua               -- versioned SavedVariables migrations, run by Core.lua on load
+Profiles.lua                 -- profile settings: active profile per character, create/rename/reset/delete
 Settings.lua                 -- root options category + subcategories, shared control helpers
 modules/
   HideElements.lua           -- hide loot window / bag icons
@@ -29,7 +30,7 @@ modules/
   ClassResourceBars.lua      -- continuous bar resources (rage, energy, runic power, ...)
   PlayerPosition.lua         -- player position indicator
   CursorPosition.lua         -- cursor-following rings + radial spell-cast/GCD trackers
-settings/                    -- one options file per module, same base names
+settings/                    -- one options file per module, same base names, plus Profiles.lua (the root page)
 textures/                    -- bar fill masks / atlases, addon icon
 media/                       -- CurseForge logo and screenshots (not deployed)
 deploy/                      -- dev.sh (copy into live AddOns folder) and deploy.sh (build the release zip locally; CI uploads the real one)
@@ -42,7 +43,7 @@ Reference material lives outside the repo, in `_reference/` inside the smart-vau
 
 Adding a feature: create `modules/X.lua` and `settings/X.lua`, register both in the TOC (settings files before module files — see load order below), start the settings file with `local category = YaworsCleanUI.addCategory("<Page name>")`, add its defaults in Core.lua's `DEFAULTS`, and update the dev and deploy scripts if you add a new top-level file or folder.
 
-**Load order** (from the TOC): `Core.lua` → `Retail.lua` → `Utils.lua` → `Migrations.lua` → `Settings.lua` → `settings/*.lua` → `modules/*.lua`. Settings files load before modules but only reference module tables inside callbacks (which run later), so the ordering is safe.
+**Load order** (from the TOC): `Core.lua` → `Retail.lua` → `Utils.lua` → `Migrations.lua` → `Profiles.lua` → `Settings.lua` → `settings/*.lua` → `modules/*.lua`. Settings files load before modules but only reference module tables inside callbacks (which run later), so the ordering is safe.
 
 ## WoW Forever
 
@@ -76,7 +77,7 @@ Both games ship in one zip with both TOCs. Each install has its own `WTF` folder
 
 ## Module lifecycle
 
-Core.lua owns SavedVariables and a module registry. On `ADDON_LOADED` it creates `YaworsCleanUIDB` if missing, deep-merges `DEFAULTS` into it, then calls `init()` on every registered module.
+Core.lua owns SavedVariables and a module registry. On `ADDON_LOADED` it creates `YaworsCleanUIDB` if missing, runs migrations, calls `Profiles.load()` to activate this character's profile, then calls `init()` on every registered module. `YaworsCleanUI.applyAllModules()` re-applies every module after the active profile changes.
 
 A module attaches itself to the namespace and registers for init:
 
@@ -90,9 +91,11 @@ function module.init()
 end
 
 function module.applySettings()
-    -- read YaworsCleanUIDB.myFeature.* and apply it to the live UI
+    -- read YaworsCleanUI.activeProfile.myFeature.* and apply it to the live UI
 end
 ```
+
+Always read settings through `YaworsCleanUI.activeProfile`, at the moment they're needed. Never keep a reference to it or its tables between calls: switching profiles replaces it.
 
 `applySettings()` is the single entry point for (re)applying state — called once at init and again from every settings control's setter, so toggles take effect instantly. Keep it idempotent. One-time setup (creating frames, hooking `SetPoint`, registering events) belongs in `init()`.
 
@@ -118,17 +121,21 @@ Shared control helpers in Settings.lua:
 - `YaworsCleanUI.addCheckbox(category, group, key, name, tooltip, callback)`
 - `YaworsCleanUI.addColorPicker(category, group, colorKey, name, tooltip, callback)`
 - `YaworsCleanUI.addSlider(category, group, key, name, tooltip, minValue, maxValue, callback)`
-- `YaworsCleanUI.addDropdown(category, group, key, name, tooltip, choices, callback)` — `choices` is a list of `{ value, label }` pairs
+- `YaworsCleanUI.addDropdown(category, group, key, name, tooltip, choices, callback)` — `choices` is a list of `{ value, label }` pairs, or a function returning one when the list can change
 - `YaworsCleanUI.addButton(category, buttonText, tooltip, onClick)` — a left-aligned action button with no label that saves nothing (used for previews, which hide when the panel closes)
+- `YaworsCleanUI.addEditBox(category, name, tooltip, maxLetters, getText, onTextChanged, onEnterPressed)` — a text input row that saves nothing itself; the caller keeps the text
+- `YaworsCleanUI.refreshRow(initializer)` — re-reads an edit box's text, or a button's enabled state set with `initializer:AddModifyPredicate(function)`
 - `YaworsCleanUI.addSectionHeader(category, name)` — a subheader within a category, for grouping controls
 
-Every helper returns its row's initializer. Call `initializer:AddShownPredicate(function)` on it to hide the row while the function returns false. The panel redraws on every setting change, so the row appears or vanishes immediately.
+Every `add*` helper except `addCategory` returns its row's initializer. Call `initializer:AddShownPredicate(function)` on it to hide the row while the function returns false. The panel redraws on every setting change, so the row appears or vanishes immediately.
 
 These build on `Settings.RegisterProxySetting` (storage delegated to our own getter/setter, not a CVar). The proxy key must be globally unique across all addons, hence the `YaworsCleanUI_<group>_<key>` prefix. Each control's framework default (used for reset-to-default and the "modified" indicator) is derived from `YaworsCleanUI.DEFAULTS[group][key]` in Core.lua — the single source of truth — so defaults are never repeated at the call site.
 
-`group` is normally a key of `YaworsCleanUIDB`. For values stored elsewhere, pass a table instead: `{ id, defaults, getValues, registeredSettings = {} }`, where `getValues` returns the live table. Cursor Position uses this so one set of controls edits whichever settings set is active. When the live table changes underneath open rows, call `YaworsCleanUI.notifyGroupChanged(group)` so they re-read their values.
+`group` is normally a key of the active profile. For values stored elsewhere, pass a table instead: `{ id, defaults, getValues, registeredSettings = {} }`, where `getValues` returns the live table. Cursor Position uses this so one set of controls edits whichever settings set is active. When the live table changes underneath open rows, call `YaworsCleanUI.notifyGroupChanged(group)` so they re-read their values.
 
-Every setter writes to `YaworsCleanUIDB` and then calls the owning module's `applySettings()`. Everything applies instantly; there is no reload-required path or Reload UI button today. If a future setting genuinely needs a reload, enable a "Reload UI" button only when pending changes exist.
+The root page holds the profile controls (`settings/Profiles.lua`, on `YaworsCleanUI.rootCategory`). Its dropdowns use functions returning the current value as their defaults, so Blizzard's Defaults button resets the active profile's settings but never switches profiles.
+
+Every setter writes to the active profile and then calls the owning module's `applySettings()`. Everything applies instantly; there is no reload-required path or Reload UI button today. If a future setting genuinely needs a reload, enable a "Reload UI" button only when pending changes exist.
 
 ## Deploy
 
@@ -151,7 +158,7 @@ Release checklist:
 
 `deploy/deploy.sh` builds the same zip locally at `dist/YaworsCleanUI-<version>.zip`, with the version from `git describe --tags`. It's for checking a package without uploading. The zip has a `YaworsCleanUI/` folder at its root and also includes `LICENSE`, `CHANGELOG.md` and `README.md`. Both scripts replace `@project-version@` in both copied TOCs.
 
-Both scripts mirror both TOCs, `Core.lua`, `Retail.lua`, `Utils.lua`, `Migrations.lua`, `Settings.lua`, and the `modules/`, `settings/`, `textures/` folders. Keep them in sync when adding new top-level files or folders, and add anything that must not ship to `ignore` in `.pkgmeta`.
+Both scripts mirror both TOCs, `Core.lua`, `Retail.lua`, `Utils.lua`, `Migrations.lua`, `Profiles.lua`, `Settings.lua`, and the `modules/`, `settings/`, `textures/` folders. Keep them in sync when adding new top-level files or folders, and add anything that must not ship to `ignore` in `.pkgmeta`.
 
 ## Changelog
 
@@ -169,9 +176,15 @@ WoW Forever: `YaworsCleanUI_Camelot.toc` with `## Interface: 16001` (see WoW For
 
 ## SavedVariables
 
-Named `YaworsCleanUIDB`. Initialized in Core.lua with defaults before any module reads them.
+Named `YaworsCleanUIDB`, account-wide. Only Core.lua, Migrations.lua and Profiles.lua touch it; everything else reads `YaworsCleanUI.activeProfile`.
 
-Migrations: `YaworsCleanUIDB.settingsVersion` holds the addon version (e.g. `"1.1.0"`) of the last migration applied to the save. When a release renames or reshapes a saved key, append `{ version = "<release version>", migrate = function(database) ... end }` to `MIGRATIONS` in Migrations.lua, in ascending order. On load, every migration newer than the save runs in order, before defaults are applied. Releases without an entry are skipped. Adding a new key needs no migration.
+- `settingsVersion`: see Migrations below
+- `profiles[name]`: one full set of settings, shaped like `DEFAULTS`. Profiles.lua fills in defaults when a profile becomes active.
+- `characterProfiles["Name - Realm"]` (`"Name Surname - Ruleset"` in Forever, which has no realms): the profile a character switched to. Characters without an entry use `Common`, which can't be renamed or deleted.
+
+Profiles are separate from Cursor Position's Common / Role specific mode. The mode and its five sets are stored inside each profile.
+
+Migrations: `YaworsCleanUIDB.settingsVersion` holds the addon version (e.g. `"1.1.0"`) of the last migration applied to the save. When a release renames or reshapes a saved key, append `{ version = "<release version>", migrate = function(database) ... end }` to `MIGRATIONS` in Migrations.lua, in ascending order. On load, every migration newer than the save runs in order, before defaults are applied. Releases without an entry are skipped. Since `1.5.0` settings live in `database.profiles`, so a later migration must upgrade every profile in that table. Adding a new key needs no migration.
 
 ## WoW API Reference
 

@@ -4,6 +4,8 @@ YaworsCleanUI.Migrations = Migrations
 -- Add an entry when a release renames or reshapes saved settings, keyed by that
 -- release's version and kept in ascending order. New keys alone need no entry;
 -- applyDefaults fills them in. Each migrate upgrades a save to its own version.
+-- Since 1.5.0 settings live in database.profiles, so a later entry must upgrade every
+-- profile in that table. Entries before 1.5.0 see the older flat save.
 local MIGRATIONS = {
     {
         version = "1.1.0",
@@ -42,6 +44,22 @@ local MIGRATIONS = {
                     healer = CopyTable(values),
                 },
             }
+        end,
+    },
+    {
+        version = "1.5.0",
+        migrate = function(database)
+            -- Profile settings: the account's only set of settings became the Common profile
+            local common = {}
+            for key, value in pairs(database) do
+                if key ~= "settingsVersion" then
+                    common[key] = value
+                end
+            end
+            for key in pairs(common) do
+                database[key] = nil
+            end
+            database.profiles = { [YaworsCleanUI.Profiles.COMMON_NAME] = common }
         end,
     },
 }

@@ -87,7 +87,7 @@ local DEFAULTS = {
     },
     cursorPosition = {
         mode = "common",
-        -- Sharing one table is safe: applyDefaults builds separate tables in the save
+        -- Sharing one table is safe: applyDefaults(...) in Profiles.lua builds separate tables in each profile
         settings = {
             common = CURSOR_POSITION_SET_DEFAULTS,
             melee = CURSOR_POSITION_SET_DEFAULTS,
@@ -100,23 +100,16 @@ local DEFAULTS = {
 
 YaworsCleanUI.DEFAULTS = DEFAULTS
 
-local function applyDefaults(target, defaults)
-    for key, default in pairs(defaults) do
-        if type(default) == "table" then
-            if type(target[key]) ~= "table" then
-                target[key] = {}
-            end
-            applyDefaults(target[key], default)
-        elseif target[key] == nil then
-            target[key] = default
-        end
-    end
-end
-
 local registeredModules = {}
 
 function YaworsCleanUI.registerModule(mod)
     table.insert(registeredModules, mod)
+end
+
+function YaworsCleanUI.applyAllModules()
+    for _, mod in ipairs(registeredModules) do
+        mod.applySettings()
+    end
 end
 
 local frame = CreateFrame("Frame")
@@ -128,9 +121,9 @@ frame:SetScript("OnEvent", function(self, event, addonName)
     if not YaworsCleanUIDB then
         YaworsCleanUIDB = { settingsVersion = YaworsCleanUI.Migrations.SETTINGS_VERSION }
     end
-    -- Before applyDefaults, so migrations see the save as written, not padded with defaults
+    -- Before Profiles.load, so migrations see the save as written, not padded with defaults
     YaworsCleanUI.Migrations.migrate(YaworsCleanUIDB)
-    applyDefaults(YaworsCleanUIDB, DEFAULTS)
+    YaworsCleanUI.Profiles.load()
 
     for _, mod in ipairs(registeredModules) do
         mod.init()

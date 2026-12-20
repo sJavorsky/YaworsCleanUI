@@ -21,7 +21,7 @@ local eventFrame = CreateFrame("Frame")
 -- LOOT_OPENED fires each time the game opens the loot window
 eventFrame:RegisterEvent("LOOT_OPENED")
 eventFrame:SetScript("OnEvent", function(self, event)
-    if YaworsCleanUIDB.hideElements.looting and LootFrame then
+    if YaworsCleanUI.activeProfile.hideElements.looting and LootFrame then
         LootFrame:Hide()
     end
 end)
@@ -32,7 +32,7 @@ local function hookBagFrame(frame)
     if frame.__yawors_hooked then return end
     frame.__yawors_hooked = true
     frame:HookScript("OnShow", function(self)
-        if YaworsCleanUIDB.hideElements.bags then
+        if YaworsCleanUI.activeProfile.hideElements.bags then
             self:Hide()
         end
     end)
@@ -53,18 +53,18 @@ local function applyGroupIndicatorSettings()
     if not frame.__yawors_hooked then
         frame.__yawors_hooked = true
         frame:HookScript("OnShow", function(self)
-            if YaworsCleanUIDB.hideElements.groupIndicator then
+            if YaworsCleanUI.activeProfile.hideElements.groupIndicator then
                 self:Hide()
             end
         end)
     end
-    if YaworsCleanUIDB.hideElements.groupIndicator then
+    if YaworsCleanUI.activeProfile.hideElements.groupIndicator then
         frame:Hide()
     end
 end
 
 local function applyLootSettings()
-    if YaworsCleanUIDB.hideElements.looting and LootFrame and LootFrame:IsShown() then
+    if YaworsCleanUI.activeProfile.hideElements.looting and LootFrame and LootFrame:IsShown() then
         LootFrame:Hide()
     end
 end
@@ -74,7 +74,7 @@ local function applyBagSettings()
         local frame = _G[name]
         if frame then
             hookBagFrame(frame)
-            if YaworsCleanUIDB.hideElements.bags then
+            if YaworsCleanUI.activeProfile.hideElements.bags then
                 frame:Hide()
             else
                 frame:Show()

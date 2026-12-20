@@ -225,18 +225,18 @@ end
 
 function module.getActiveSetKey()
     -- Forever doesn't load Utils.lua: it has one spec per class, so roles can't tell melee from range
-    if YaworsCleanUI.isRetail and YaworsCleanUIDB.cursorPosition.mode == "role" then
+    if YaworsCleanUI.isRetail and YaworsCleanUI.activeProfile.cursorPosition.mode == "role" then
         return YaworsCleanUI.Utils.getPlayerRole()
     end
     return "common"
 end
 
 function module.getActiveSettings()
-    return YaworsCleanUIDB.cursorPosition.settings[module.getActiveSetKey()]
+    return YaworsCleanUI.activeProfile.cursorPosition.settings[module.getActiveSetKey()]
 end
 
 function module.resetAllSets()
-    local settings = YaworsCleanUIDB.cursorPosition.settings
+    local settings = YaworsCleanUI.activeProfile.cursorPosition.settings
     for setKey, setDefaults in pairs(YaworsCleanUI.DEFAULTS.cursorPosition.settings) do
         -- CopyTable is Blizzard's deep copy; the colors are nested tables
         settings[setKey] = CopyTable(setDefaults)

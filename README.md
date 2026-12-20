@@ -28,6 +28,11 @@ Each feature can be applied separately. Open **Interface Options → AddOns → 
 
 \<AI generated overview>
 
+#### Profiles
+
+- **Profile settings** — every character shares the Common profile until you switch it to another one; switching affects only that character
+- Create a profile from default values or as a copy of another one; rename, reset or delete it any time
+
 #### Hide UI elements
 
 - **Hide loot window** — suppresses the loot frame each time it would open

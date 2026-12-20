@@ -4,7 +4,7 @@ YaworsCleanUI.registerModule(module)
 
 -- One entry per supported class. Add new classes here when their frame names are known.
 -- frame: function returning the frame global (may be nil on non-matching class characters)
--- settingKey: key in YaworsCleanUIDB that controls this class's repositioning
+-- settingKey: key in the profile's classResourcePoints that controls this class's repositioning
 -- restoreAnchor: fallback anchor to reattach when the setting is disabled, used only
 --   if Blizzard's original anchor could not be captured before the first override
 -- centerOnContent: when true, center the visible child points rather than the frame's
@@ -168,7 +168,7 @@ local function getContentCorrection(frame)
 end
 
 local function centerFrame(frame, config)
-    local points = YaworsCleanUIDB.classResourcePoints
+    local points = YaworsCleanUI.activeProfile.classResourcePoints
     -- SetPoint offsets are in the frame's own (scaled) coordinate space, so a raw
     -- offset would move scale-times as many screen pixels. Divide by the scale to
     -- keep the on-screen displacement constant at any scale. The content
@@ -212,7 +212,7 @@ local function restoreFrame(frame, config)
 end
 
 local function isResourceEnabled(config)
-    local settings = YaworsCleanUIDB.classResourcePoints
+    local settings = YaworsCleanUI.activeProfile.classResourcePoints
     return settings.enabled and settings[config.settingKey]
 end
 
@@ -267,7 +267,7 @@ local function applyClassResources(config)
     ensureHooked(frame, config)
 
     if isResourceEnabled(config) then
-        frame:SetScale(YaworsCleanUIDB.classResourcePoints.scale / 100)
+        frame:SetScale(YaworsCleanUI.activeProfile.classResourcePoints.scale / 100)
         frame:SetScript("OnEnter", nil)
         frame:SetScript("OnLeave", nil)
         -- Centered over the screen — clicks should fall through to frames beneath

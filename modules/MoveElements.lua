@@ -16,7 +16,7 @@ local isToastPreviewShown = false
 local isEyePreviewShown = false
 
 local function anchorQueueEye(frame)
-    local settings = YaworsCleanUIDB.moveElements
+    local settings = YaworsCleanUI.activeProfile.moveElements
     -- Polar placement around the minimap center: distance in px, angle
     -- in degrees (0 = left, counter-clockwise). Distance 0 sits dead center.
     local angleRadians = math.rad(settings.eyeAngle)
@@ -26,7 +26,7 @@ local function anchorQueueEye(frame)
 end
 
 local function anchorToast(frame)
-    local settings = YaworsCleanUIDB.moveElements
+    local settings = YaworsCleanUI.activeProfile.moveElements
     -- Offset 0,0 sits the toast at screen center
     frame:SetPoint("CENTER", UIParent, "CENTER", settings.toastOffsetX, settings.toastOffsetY)
 end
@@ -81,13 +81,13 @@ end
 function module.init()
     if QueueStatusButton and YaworsCleanUI.isRetail then
         setupPinnedFrame(QueueStatusButton,
-            function() return YaworsCleanUIDB.moveElements.queueEye end,
+            function() return YaworsCleanUI.activeProfile.moveElements.queueEye end,
             anchorQueueEye)
     end
 
     if BNToastFrame then
         setupPinnedFrame(BNToastFrame,
-            function() return YaworsCleanUIDB.moveElements.bnetToast end,
+            function() return YaworsCleanUI.activeProfile.moveElements.bnetToast end,
             anchorToast)
     end
 
