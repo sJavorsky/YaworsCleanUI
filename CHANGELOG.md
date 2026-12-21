@@ -1,10 +1,14 @@
 # Changelog
 
-## 1.5.0 - 2026-12-20
+## 1.5.1 - 2026-12-21
 
 ### Added
 
 - **Profiles**: save different settings under different names and choose one for each character, on the addon's main settings page. Your current settings become the Common profile, which every character uses until you switch it. You can create a profile from default values or a copy of another one, and rename, reset or delete it any time.
+
+### Fixed
+
+- Profile dropdowns no longer taint Blizzard's settings on load. The taint blocked mouse clicks on action bars and broke Edit Mode.
 
 ## 1.4.0 - 2026-11-17
 

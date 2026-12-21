@@ -133,7 +133,9 @@ These build on `Settings.RegisterProxySetting` (storage delegated to our own get
 
 `group` is normally a key of the active profile. For values stored elsewhere, pass a table instead: `{ id, defaults, getValues, registeredSettings = {} }`, where `getValues` returns the live table. Cursor Position uses this so one set of controls edits whichever settings set is active. When the live table changes underneath open rows, call `YaworsCleanUI.notifyGroupChanged(group)` so they re-read their values.
 
-The root page holds the profile controls (`settings/Profiles.lua`, on `YaworsCleanUI.rootCategory`). Its dropdowns use functions returning the current value as their defaults, so Blizzard's Defaults button resets the active profile's settings but never switches profiles.
+The root page holds the profile controls (`settings/Profiles.lua`, on `YaworsCleanUI.rootCategory`). Its dropdowns default to an empty value that matches no profile, and `Profiles.switchTo` ignores it. So Blizzard's Defaults button resets the active profile's settings but never switches profiles.
+
+Never pass a function as a setting's default (or name). Blizzard calls it unprotected while registering the setting, so our code taints `SettingsPanel`'s settings table. Every `Settings.GetValue` then runs tainted: mouse clicks on action buttons are blocked (`UseAction()` forbidden) and Edit Mode breaks. This shipped in 1.5.0.
 
 Every setter writes to the active profile and then calls the owning module's `applySettings()`. Everything applies instantly; there is no reload-required path or Reload UI button today. If a future setting genuinely needs a reload, enable a "Reload UI" button only when pending changes exist.
 

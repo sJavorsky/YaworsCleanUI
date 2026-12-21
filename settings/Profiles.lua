@@ -22,12 +22,14 @@ local selection = {
 
 local PROFILES_GROUP = {
     id = "profiles",
-    -- Each default is the current value, so Blizzard's Defaults button changes nothing
-    -- here. A fixed default would switch profiles in the middle of a reset.
+    -- Blizzard's Defaults button sets Current Profile to NO_PROFILE, which switchTo ignores,
+    -- so a reset never switches profiles. Never a function: Blizzard calls a function default
+    -- unprotected while registering the setting, which taints its settings table and blocks
+    -- clicks on action buttons.
     defaults = {
-        active = function() return selection.active end,
-        copySource = function() return selection.copySource end,
-        deleteTarget = function() return selection.deleteTarget end,
+        active = NO_PROFILE,
+        copySource = NO_PROFILE,
+        deleteTarget = NO_PROFILE,
     },
     getValues = function()
         selection.active = Profiles.getActiveName()
