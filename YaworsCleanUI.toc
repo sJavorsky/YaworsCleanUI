@@ -1,4 +1,4 @@
-## Interface: 120100, 120105
+## Interface: 120107
 ## Title: Yawor's Clean UI
 ## Notes: Cleans up the UI by hiding elements and filtering chat spam.
 ## Author: Yawor

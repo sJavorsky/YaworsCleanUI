@@ -6,7 +6,9 @@ YaworsCleanUI.registerModule(module)
 -- frame: function returning the frame global (may be nil on non-matching class characters)
 -- settingKey: key in the profile's classResourcePoints that controls this class's repositioning
 -- restoreAnchor: fallback anchor to reattach when the setting is disabled, used only
---   if Blizzard's original anchor could not be captured before the first override
+--   if the frame had no anchor when we moved it, since Blizzard clears it on hidden
+--   bars. relativeTo must be an existing global: SetPoint takes nil as the whole
+--   screen, which puts the bar at the top edge (Blizzard renamed it in 12.1.0).
 -- centerOnContent: when true, center the visible child points rather than the frame's
 --   own rect. Some bars (e.g. the rogue combo bar) pad their rect so the dots sit off
 --   to one side; centering the rect would leave the dots visibly off-center.
@@ -17,7 +19,7 @@ local classConfigs = {
         settingKey = "deathKnightRunes",
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -32,7 +34,7 @@ local classConfigs = {
         extraEvents = { "UPDATE_SHAPESHIFT_FORM", "PLAYER_SPECIALIZATION_CHANGED" },
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -43,7 +45,7 @@ local classConfigs = {
         settingKey = "evokerEssence",
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -55,7 +57,7 @@ local classConfigs = {
         centerOnContent = true,
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -66,7 +68,7 @@ local classConfigs = {
         settingKey = "paladinHolyPower",
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 2.5,
             y = 3,
@@ -81,7 +83,7 @@ local classConfigs = {
         extraEvents = { "PLAYER_SPECIALIZATION_CHANGED" },
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -92,7 +94,7 @@ local classConfigs = {
         settingKey = "warlockSoulShards",
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -106,7 +108,7 @@ local classConfigs = {
         extraEvents = { "PLAYER_SPECIALIZATION_CHANGED" },
         restoreAnchor = {
             point = "TOP",
-            relativeTo = "PlayerFrameBottomManagedFramesContainer",
+            relativeTo = "PlayerBottomManagedFrameContainer",
             relativePoint = "TOP",
             x = 0,
             y = 0,
@@ -114,8 +116,8 @@ local classConfigs = {
     },
 }
 
--- Saved when hooks are first attached, so scripts, scale and the original anchor
--- can be restored when the setting is disabled
+-- The frame's scripts, scale and anchor from just before we moved it. nil while the
+-- frame is in Blizzard's hands, so a disabled setting never touches it.
 local savedState = nil
 
 -- True once the active class frame has had its hooks attached. The frame may be
@@ -191,41 +193,11 @@ local function centerFrame(frame, config)
     isRepositioning = false
 end
 
-local function restoreFrame(frame, config)
-    isRepositioning = true
-    frame:ClearAllPoints()
-    if savedState and savedState.originalPoints and #savedState.originalPoints > 0 then
-        for _, anchor in ipairs(savedState.originalPoints) do
-            frame:SetPoint(anchor.point, anchor.relativeTo, anchor.relativePoint, anchor.x, anchor.y)
-        end
-    else
-        local anchor = config.restoreAnchor
-        frame:SetPoint(anchor.point, _G[anchor.relativeTo], anchor.relativePoint, anchor.x, anchor.y)
-    end
-    if savedState then
-        frame:SetScale(savedState.scale)
-        frame:SetScript("OnEnter", savedState.onEnter)
-        frame:SetScript("OnLeave", savedState.onLeave)
-        frame:EnableMouse(savedState.mouseEnabled)
-    end
-    isRepositioning = false
-end
+local function saveState(frame)
+    if savedState then return end
 
-local function isResourceEnabled(config)
-    local settings = YaworsCleanUI.activeProfile.classResourcePoints
-    return settings.enabled and settings[config.settingKey]
-end
-
--- Attaches the OnShow and SetPoint hooks and captures the frame's pristine state.
--- Runs at most once per session, the first time the frame exists, because some
--- frames (the druid combo bar) are created lazily and aren't available in init().
-local function ensureHooked(frame, config)
-    if isHooked then return end
-    isHooked = true
-
-    -- Save scripts, scale and Blizzard's original anchor before any override so
-    -- they can be restored later. Capturing the live anchor avoids guessing the
-    -- per-class default, which may include padding the frame applies to its rect.
+    -- Capturing the live anchor avoids guessing the per-class default, which may
+    -- include padding the frame applies to its rect
     local originalPoints = {}
     for i = 1, frame:GetNumPoints() do
         local point, relativeTo, relativePoint, x, y = frame:GetPoint(i)
@@ -244,6 +216,41 @@ local function ensureHooked(frame, config)
         mouseEnabled   = frame:IsMouseEnabled(),
         originalPoints = originalPoints,
     }
+end
+
+local function restoreFrame(frame, config)
+    if not savedState then return end
+
+    isRepositioning = true
+    frame:ClearAllPoints()
+    if #savedState.originalPoints > 0 then
+        for _, anchor in ipairs(savedState.originalPoints) do
+            frame:SetPoint(anchor.point, anchor.relativeTo, anchor.relativePoint, anchor.x, anchor.y)
+        end
+    else
+        local anchor = config.restoreAnchor
+        frame:SetPoint(anchor.point, _G[anchor.relativeTo], anchor.relativePoint, anchor.x, anchor.y)
+    end
+    frame:SetScale(savedState.scale)
+    frame:SetScript("OnEnter", savedState.onEnter)
+    frame:SetScript("OnLeave", savedState.onLeave)
+    frame:EnableMouse(savedState.mouseEnabled)
+    isRepositioning = false
+
+    savedState = nil
+end
+
+local function isResourceEnabled(config)
+    local settings = YaworsCleanUI.activeProfile.classResourcePoints
+    return settings.enabled and settings[config.settingKey]
+end
+
+-- Attaches the OnShow and SetPoint hooks. Runs at most once per session, the first
+-- time the frame exists, because some frames (the druid combo bar) are created lazily
+-- and aren't available in init().
+local function ensureHooked(frame, config)
+    if isHooked then return end
+    isHooked = true
 
     -- WoW repositions managed frames on various events (zone change, combat, etc.);
     -- re-apply our position whenever the frame is shown
@@ -267,6 +274,7 @@ local function applyClassResources(config)
     ensureHooked(frame, config)
 
     if isResourceEnabled(config) then
+        saveState(frame)
         frame:SetScale(YaworsCleanUI.activeProfile.classResourcePoints.scale / 100)
         frame:SetScript("OnEnter", nil)
         frame:SetScript("OnLeave", nil)
