@@ -23,6 +23,10 @@ local MASK_TEXTURE = [[Interface\AddOns\YaworsCleanUI\textures\legionfall-bar-ma
 --                  simple-color glow fill, which remains as the glow base. Without
 --                  the setting, or without a fillAtlas, the bar shows the plain
 --                  desaturate-and-tint fill.
+--   fillTexture:   optional { file, left, right, top, bottom }, used instead of
+--                  fillAtlas to pick a texture file directly. SetAtlas lets the game
+--                  choose between an atlas's normal and 2x version, with no way to
+--                  ask for the 2x one.
 --   stacked:       optional; bars default to filling the wrapper frame, so a class
 --                  showing several of them only ever has one visible at a time. A
 --                  stacked bar instead sits one bar height away from the wrapper, for
@@ -104,7 +108,14 @@ local classConfigs = {
             {
                 settingKey = "evokerEbonMight",
                 color      = {1.0, 0.85, 0.25},
-                fillAtlas  = "Unit_Evoker_EbonMight_Fill",
+                -- The 2x version of Unit_Evoker_EbonMight_Fill. SetAtlas picked the
+                -- normal version for this atlas, but the 2x one for every other
+                -- class's fill. The normal one looks pixelated at this size.
+                fillTexture = {
+                    file = [[Interface\HUD\UIEvokerEbonMight2x]],
+                    left = 0.00390625, right = 0.98046875,
+                    top = 0.015625, bottom = 0.34375,
+                },
                 -- Ebon Might is a buff, not a power. In combat its aura is secret and
                 -- C_UnitAuras.GetPlayerAuraBySpellID returns nothing to addons, so
                 -- copy the remaining duration from Blizzard's own bar (range 0-20).
@@ -297,6 +308,31 @@ local function createStatusBar(parent, levelOffset, color, initialValue, blendMo
     return statusBar
 end
 
+-- A StatusBar sets its fill's texture coordinates itself, so it can't show just a
+-- part of a file. Instead its own fill is invisible, and a frame anchored to that
+-- fill clips a full-size texture. The game does the positioning, so this also works
+-- when the bar's value is secret.
+local function createClippedFill(fancyBar, fillTexture)
+    local invisibleFill = fancyBar:GetStatusBarTexture()
+    invisibleFill:SetColorTexture(0, 0, 0, 0)
+
+    local clipFrame = CreateFrame("Frame", nil, fancyBar)
+    clipFrame:SetFrameLevel(fancyBar:GetFrameLevel())
+    clipFrame:SetAllPoints(invisibleFill)
+    clipFrame:SetClipsChildren(true)
+
+    -- SetClipsChildren clips child frames, not the frame's own textures
+    local artFrame = CreateFrame("Frame", nil, clipFrame)
+    artFrame:SetFrameLevel(fancyBar:GetFrameLevel())
+    artFrame:SetAllPoints(fancyBar)
+
+    local texture = artFrame:CreateTexture(nil, "ARTWORK")
+    texture:SetAllPoints()
+    texture:SetTexture(fillTexture.file)
+    texture:SetTexCoord(fillTexture.left, fillTexture.right, fillTexture.top, fillTexture.bottom)
+    return texture
+end
+
 local function createBar(config, parent)
     local frame = CreateFrame("Frame", nil, parent)
     -- Stacked bars are anchored by applySettings, which picks the side to sit on
@@ -313,22 +349,28 @@ local function createBar(config, parent)
     -- Simple-color fill; also the glow base when the fancy atlas is layered on
     local statusBar = createStatusBar(frame, 1, config.color, 0, "ADD")
 
-    -- Fancy atlas layer (only for specs that define one). Built once and shown
+    -- Fancy layer (only for specs that define one). Built once and shown
     -- or hidden by applySettings based on the global fancyTextures setting. The
-    -- atlas is a plain rectangle, so it is masked to the rounded silhouette;
+    -- art is a plain rectangle, so it is masked to the rounded silhouette;
     -- the mask anchors to the frame so the shape stays fixed as the bar drains.
     local fancyBar
-    if config.fillAtlas then
+    if config.fillAtlas or config.fillTexture then
         fancyBar = CreateFrame("StatusBar", nil, frame)
         fancyBar:SetAllPoints()
         fancyBar:SetFrameLevel(frame:GetFrameLevel() + 2)
         -- Assign a texture object first, THEN apply the atlas to it
         fancyBar:SetStatusBarTexture(fancyBar:CreateTexture(nil, "ARTWORK"))
-        fancyBar:GetStatusBarTexture():SetAtlas(config.fillAtlas, false)
+        local visibleFill
+        if config.fillTexture then
+            visibleFill = createClippedFill(fancyBar, config.fillTexture)
+        else
+            visibleFill = fancyBar:GetStatusBarTexture()
+            visibleFill:SetAtlas(config.fillAtlas, false)
+        end
         local mask = frame:CreateMaskTexture()
         mask:SetTexture(MASK_TEXTURE)
         mask:SetAllPoints(frame)
-        fancyBar:GetStatusBarTexture():AddMaskTexture(mask)
+        visibleFill:AddMaskTexture(mask)
         fancyBar:SetMinMaxValues(0, 100)
         fancyBar:SetValue(0)
     end
