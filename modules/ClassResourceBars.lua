@@ -105,15 +105,15 @@ local classConfigs = {
                 settingKey = "evokerEbonMight",
                 color      = {1.0, 0.85, 0.25},
                 fillAtlas  = "Unit_Evoker_EbonMight_Fill",
-                -- Ebon Might is a buff, not a power; track its remaining duration.
-                -- 20s is the base duration; talents/extensions can exceed it, which
-                -- would briefly overfill the bar's ratio until it ticks back under.
+                -- Ebon Might is a buff, not a power. In combat its aura is secret and
+                -- C_UnitAuras.GetPlayerAuraBySpellID returns nothing to addons, so
+                -- copy the remaining duration from Blizzard's own bar (range 0-20).
                 valueProvider = function()
-                    -- C_UnitAuras.GetPlayerAuraBySpellID returns the player's own
-                    -- Ebon Might aura (the self-buff cast alongside the party buff)
-                    local auraData = C_UnitAuras.GetPlayerAuraBySpellID(395296)
-                    local remaining = auraData and (auraData.expirationTime - GetTime()) or 0
-                    if remaining < 0 then remaining = 0 end
+                    local blizzardBar = EvokerEbonMightBar
+                    if not blizzardBar then return 0, 20, "0.0" end
+                    -- GetValue can return a secret number: never compare it or do
+                    -- arithmetic on it, only pass it on
+                    local remaining = blizzardBar:GetValue()
                     return remaining, 20, string.format("%.1f", remaining)
                 end,
                 shouldShow = function()
