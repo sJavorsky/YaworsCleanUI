@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.1 - 2026-12-21
+## 1.5.2 - 2026-12-26
 
 ### Added
 
@@ -9,6 +9,7 @@
 ### Fixed
 
 - Profile dropdowns no longer taint Blizzard's settings on load. The taint blocked mouse clicks on action bars and broke Edit Mode.
+- Point class resources now use the player frame's new layout from patch 12.1.0. With the feature off, druid combo points and monk chi sat at the top of the screen instead of under the portrait.
 
 ## 1.4.0 - 2026-11-17
 

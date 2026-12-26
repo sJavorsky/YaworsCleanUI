@@ -172,7 +172,7 @@ If unsure what a UI element's frame is called, ask the user to hover over it in-
 
 ## Target version
 
-Retail WoW, current version. TOC: `## Interface: 120100, 120105` (live plus the upcoming patch, so the addon isn't flagged out of date on patch day). Drop old values once a patch goes live.
+Retail WoW, current version. TOC: `## Interface: 120107` (the live patch). Add an upcoming patch only after testing the addon on it. Drop old values once a patch goes live.
 
 WoW Forever: `YaworsCleanUI_Camelot.toc` with `## Interface: 16001` (see WoW Forever).
 
@@ -196,5 +196,6 @@ When implementing or modifying addon features, consult these resources for accur
 - **Events**: https://warcraft.wiki.gg/wiki/Events
 - **Lua functions (WoW 5.1 subset)**: https://warcraft.wiki.gg/wiki/Lua_functions
 - **BlizzardInterfaceResources (enums, templates, globals)**: https://github.com/Ketho/BlizzardInterfaceResources
+- **Blizzard's UI source**: https://github.com/Gethe/wow-ui-source (branch `live`, one tag per patch such as `12.1.0`). When something that used to work breaks, compare tags first: patches rename Blizzard's frames, and a missing global fails silently as `nil`.
 
 Do not guess API function signatures, event names, or enum values. If unsure whether a function exists or what arguments it takes, say so rather than fabricating a plausible-looking call.
