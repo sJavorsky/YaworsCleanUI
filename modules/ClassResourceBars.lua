@@ -430,7 +430,9 @@ end
 local function onEvent(_, event, _, powerToken)
     if event == "PLAYER_ENTERING_WORLD"
     or event == "UPDATE_SHAPESHIFT_FORM"
-    or event == "PLAYER_SPECIALIZATION_CHANGED" then
+    or event == "PLAYER_SPECIALIZATION_CHANGED"
+    or event == "UNIT_ENTERED_VEHICLE"
+    or event == "UNIT_EXITED_VEHICLE" then
         updateAllBars()
         module.applySettings()
         return
@@ -452,10 +454,13 @@ function module.applySettings()
     -- Floored so a fractional offset never lands the bar off-pixel
     local stackDistance = math.floor(1.25 * BAR_HEIGHT)
     local stackOffset = settings.offsetY > 0 and stackDistance or -stackDistance
+    -- True only for vehicles that replace the player frame, the same check Blizzard
+    -- uses to hide its own class resources
+    local inVehicle = UnitHasVehiclePlayerFrameUI("player")
     local anyVisible = false
     for _, activeBar in ipairs(activeBars) do
         local config = activeBar.config
-        local enabled = settings.enabled and settings[config.settingKey]
+        local enabled = settings.enabled and settings[config.settingKey] and not inVehicle
         local shouldBeVisible = enabled and (not config.shouldShow or config.shouldShow())
         if shouldBeVisible then
             if config.stacked then
@@ -523,6 +528,8 @@ function module.init()
     -- matching Blizzard's own bar update rate; UNIT_POWER_UPDATE is throttled
     eventFrame:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
     eventFrame:RegisterUnitEvent("UNIT_MAXPOWER", "player")
+    eventFrame:RegisterUnitEvent("UNIT_ENTERED_VEHICLE", "player")
+    eventFrame:RegisterUnitEvent("UNIT_EXITED_VEHICLE", "player")
     eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     for _, event in ipairs(classConfig.extraEvents or {}) do
         eventFrame:RegisterEvent(event)
