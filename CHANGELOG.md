@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.2 - 2026-12-26
+## 1.5.3 - 2026-12-26
 
 ### Added
 
@@ -10,6 +10,9 @@
 
 - Profile dropdowns no longer taint Blizzard's settings on load. The taint blocked mouse clicks on action bars and broke Edit Mode.
 - Point class resources now use the player frame's new layout from patch 12.1.0. With the feature off, druid combo points and monk chi sat at the top of the screen instead of under the portrait.
+- The Ebon Might bar now reads its value from Blizzard's own bar, because addons can't read the buff in combat. The bar dropped to 0 during fights.
+- The Ebon Might bar's fancy texture now always uses Blizzard's high-resolution version. It looked pixelated before.
+- Bar class resources now hide in vehicles that replace the player frame. They stayed on screen while Blizzard's own resources disappeared.
 
 ## 1.4.0 - 2026-11-17
 
